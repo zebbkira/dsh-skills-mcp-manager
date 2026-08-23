@@ -37,12 +37,12 @@ MCP 是**真实连接**：启用的服务器会通过 @deepseek-ai/dsh-mcp-clien
     dsh --version      # 能打印版本号即成功
 
     # 2. 把本插件装进 web profile
-    dsh plugin --profile web add @zebbkira/dsh-skills-mcp-manager@0.1.3
+    dsh plugin --profile web add @zebbkira/dsh-skills-mcp-manager@0.2.0
 
     # 3. 重启 dsh web
     dsh web
 
-dsh plugin 会把包装进 profile 并自动把它加入插件层（本包声明了 dsh.bundle.patch），无需手动改任何配置。版本号 @0.1.3 可换成 npm 上的最新版。
+dsh plugin 会把包装进 profile 并自动把它加入插件层（本包声明了 dsh.bundle.patch），无需手动改任何配置。版本号 @0.2.0 可换成 npm 上的最新版。
 
 ### 方式二：从 GitHub 仓库安装（开发调试）
 
