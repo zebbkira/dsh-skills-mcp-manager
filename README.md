@@ -15,7 +15,7 @@ MCP 是**真实连接**：启用的服务器会通过 @deepseek-ai/dsh-mcp-clien
 - 启用 / 禁用：改写 SKILL.md 前言的 disable-model-invocation + user-invocable，可逆。
 - 删除：两步确认，物理删除技能目录（bundle）或平铺 .md 文件。
 - 详情：查看 description、whenToUse 与完整正文。
-- 导入：指定目录 → 扫描技能 → 勾选导入到 ~/.dsh/skills。支持系统原生目录选择器与手写路径两种方式。
+- 导入：指定目录 → 扫描技能 → 勾选导入到 ~/.dsh/skills。支持手写路径，也可使用 DSH 提供的目录选择器（根据运行环境显示系统选择器或网页浏览器）。
 - 搜索 / 过滤：按名称模糊搜索，按「已启用 / 未启用」过滤。
 
 ### MCP 服务
@@ -28,45 +28,35 @@ MCP 是**真实连接**：启用的服务器会通过 @deepseek-ai/dsh-mcp-clien
 
 ## 安装
 
-### 方式一：从 npm 安装（推荐）
+### 版本对应
 
-前置条件：Node.js >= 22.19，并先装好 dsh 命令行。
+**插件 0.3.0-rc.1** 仅验证了 **DeepSeek Harness 0.3.0-rc.3 的 Web profile**。旧版插件 0.2.0 仍保留在 npm 的 `latest` 标签下，面向 DSH 0.1 系列。请勿在 DSH 0.3 上用版本豁免强装旧版；Desktop 未验证。
 
-    # 1. 全局安装 dsh（已装可跳过）
-    npm install -g @deepseek-ai/dsh
-    dsh --version      # 能打印版本号即成功
+### 安装 npm 预览版
 
-    # 2. 把本插件装进 web profile
-    dsh plugin --profile web add @zebbkira/dsh-skills-mcp-manager@0.2.0
+    npx --yes @deepseek-ai/dsh@0.3.0-rc.3 plugin --profile web add @zebbkira/dsh-skills-mcp-manager@0.3.0-rc.1
+    npx --yes @deepseek-ai/dsh@0.3.0-rc.3 web
 
-    # 3. 重启 dsh web
-    dsh web
+### 从源码构建并安装
 
-dsh plugin 会把包装进 profile 并自动把它加入插件层（本包声明了 dsh.bundle.patch），无需手动改任何配置。版本号 @0.2.0 可换成 npm 上的最新版。
-
-### 方式二：从 GitHub 仓库安装（开发调试）
-
-用于改代码调试，需要 Node.js >= 22 与 pnpm：
+需要 Node.js 22.19+（22.x）或 24+，以及 pnpm：
 
     # 1. 克隆仓库
     git clone https://github.com/zebbkira/dsh-skills-mcp-manager.git
     cd dsh-skills-mcp-manager
 
     # 2. 安装依赖并构建
-    pnpm install
+    pnpm install --frozen-lockfile
     pnpm build
 
     # 3. 链接进 web profile
-    dsh plugin --profile web add link:$(pwd)
+    pnpm pack
+    npx --yes @deepseek-ai/dsh@0.3.0-rc.3 plugin --profile web add ./zebbkira-dsh-skills-mcp-manager-0.3.0-rc.1.tgz
 
     # 4. 重启 dsh web
-    dsh web
+    npx --yes @deepseek-ai/dsh@0.3.0-rc.3 web
 
-Windows PowerShell 下把第 3 步的 $(pwd) 换成完整路径，例如：
-
-    dsh plugin --profile web add link:E:\path\to\dsh-skills-mcp-manager
-
-改完源码后重跑 pnpm build 再重启 dsh web 即可。
+压缩包是本地构建产物。重新构建后用生成的压缩包重新安装即可。
 
 ## 使用
 

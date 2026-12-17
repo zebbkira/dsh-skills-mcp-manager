@@ -86,7 +86,12 @@ export function makeRoutes(deps: RoutesDeps): { routes: WebRoute[] } {
   const handle = (method: string, path: string, fn: (req: IncomingMessage, res: ServerResponse, body: Record<string, unknown>, url: URL) => Promise<void>): WebRoute => ({
     kind: 'exact',
     path,
-    handler: async (req, res) => {
+    auth: 'required',
+    handler: async (req, res, peer) => {
+      if (peer?.principal.kind !== 'owner') {
+        writeJson(res, 403, { ok: false, error: 'forbidden: owner required' })
+        return
+      }
       if (!guard(req, res, method)) return
       let body: Record<string, unknown> = {}
       if (method === 'POST') {

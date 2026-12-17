@@ -8,8 +8,8 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import { installSettingsSection, settingsNamespace } from '@deepseek-ai/dsh-settings'
-import z from 'schemastery'
+import type {} from '@deepseek-ai/dsh-settings'
+import z from '@deepseek-ai/schemastery'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import type {} from '@deepseek-ai/dsh-tools'
@@ -20,17 +20,8 @@ import { SkillsManager } from './skills.ts'
 /** Stable cordis plugin name. */
 export const name = 'skills-mcp-manager'
 
-/** Services required before the surfaces can mount. `settings` is
- * deliberately absent: installSettingsSection registers it on an inner scoped
- * fiber, so a deployment without the settings surface still gets routes + MCP. */
+/** Services required to mount the routes, MCP tools and prompt section. */
 export const inject = ['webServer', 'tools', 'systemPrompt']
-
-/**
- * Settings namespace this plugin's config lives under. Spelled here rather
- * than imported: the browser half spells the same value and must not depend
- * on a Host package.
- */
-export const SKILLS_MCP_NAMESPACE = settingsNamespace('skills-mcp-manager')
 
 /** Plugin config, validated by the same-named schemastery schema. */
 export interface Config {
@@ -60,62 +51,30 @@ export const SKILLS_MCP_GUIDANCE = '本机已安装 dsh-skills-mcp-manager 插�
  * @param config - resolved plugin config (schema defaults applied by the loader).
  */
 export function apply(ctx: Context, config?: Config): void {
-  let current: () => Config = () => config ?? {}
-  const resolve = (): Config => ({
-    enabled: current().enabled ?? DEFAULT_ENABLED,
-    announceToAgent: current().announceToAgent ?? DEFAULT_ANNOUNCE,
-  })
+  if (!(config?.enabled ?? DEFAULT_ENABLED)) return
 
   const skills = new SkillsManager()
   const mcp = new McpManager(ctx)
   const { routes } = makeRoutes({ skills, mcp })
 
-  let disposeSection: (() => void) | undefined
-  let disposeRoutes: (() => void) | undefined
-
-  // Register (or drop) every surface to match the current source.
-  const sync = (): void => {
-    const value = resolve()
-    if (disposeSection !== undefined) {
-      disposeSection()
-      disposeSection = undefined
-    }
-    if (disposeRoutes !== undefined) {
-      disposeRoutes()
-      disposeRoutes = undefined
-    }
-    if (!value.enabled) {
-      void mcp.dispose()
-      return
-    }
-    if (value.announceToAgent) {
-      disposeSection = ctx.systemPrompt.section({
-        name: 'plugin:skills-mcp-manager',
-        order: SECTION_ORDER,
-        text: SKILLS_MCP_GUIDANCE,
-      })
-    }
-    disposeRoutes = ctx.effect(
-      () => {
-        const disposers = routes.map((route) => ctx.webServer.register(route))
-        return () => { for (const dispose of disposers) dispose() }
-      },
-      'skills-mcp-manager: routes',
-    )
-    // Connect enabled servers from the persisted document.
-    void mcp.reload()
-  }
-
-  installSettingsSection(ctx, SKILLS_MCP_NAMESPACE, Config, config ?? {}, {
-    setSource: (source) => {
-      current = source
-      sync()
-    },
-    onChange: sync,
+  // DSH 0.3 applies ordinary profile config changes by remounting the plugin.
+  ctx.inject(['settings'], (child) => {
+    child.effect(() => child.settings.configure({ auto: false }, ctx.fiber))
   })
-
-  // Teardown every MCP connection when the plugin unloads.
+  if (config?.announceToAgent ?? DEFAULT_ANNOUNCE) {
+    ctx.systemPrompt.section({
+      name: 'plugin:skills-mcp-manager',
+      order: SECTION_ORDER,
+      text: SKILLS_MCP_GUIDANCE,
+    })
+  }
+  ctx.effect(
+    () => {
+      const disposers = routes.map((route) => ctx.webServer.register(route))
+      return () => { for (const dispose of disposers) dispose() }
+    },
+    'skills-mcp-manager: routes',
+  )
   ctx.effect(() => () => { void mcp.dispose() }, 'skills-mcp-manager: mcp')
-
-  sync()
+  void mcp.reload()
 }

@@ -5,6 +5,7 @@
  * the original dynamic plugin; the card chrome above stays bilingual.
  */
 
+import type { DirectoryFlowOwnerProps } from '@deepseek-ai/dsh-client-ui-workspace/client'
 import { useEffect, useState, type ReactNode } from 'react'
 import { SkillsMcpApi } from './api.ts'
 import type { McpServerConfig, McpServerSummary, ScannedSkill, SkillSummary } from '../protocol.ts'
@@ -56,7 +57,7 @@ const EMPTY_FORM: McpForm = {
 }
 
 /** Top-level manager with the Skills / MCP tabs. */
-export function SkillsMcpManager(props: { cwd: string; enabled: boolean; pickDirectory: () => Promise<string | null> }) {
+export function SkillsMcpManager(props: { cwd: string; enabled: boolean; renderDirectoryPicker: (flow: DirectoryFlowOwnerProps) => ReactNode }) {
   const [tab, setTab] = useState<'skills' | 'mcp'>('skills')
   const [refreshKey, setRefreshKey] = useState(0)
   const bump = () => { setRefreshKey((k) => k + 1) }
@@ -71,13 +72,13 @@ export function SkillsMcpManager(props: { cwd: string; enabled: boolean; pickDir
         ? null
         : <p className={css.disabledBanner} role="status">插件已禁用：路由与 MCP 连接均已停止，重新启用后刷新即可恢复。</p>}
       {tab === 'skills'
-        ? <SkillsPanel cwd={props.cwd} refreshKey={refreshKey} onChanged={bump} pickDirectory={props.pickDirectory} />
+        ? <SkillsPanel cwd={props.cwd} refreshKey={refreshKey} onChanged={bump} renderDirectoryPicker={props.renderDirectoryPicker} />
         : <McpPanel refreshKey={refreshKey} onChanged={bump} />}
     </div>
   )
 }
 
-function SkillsPanel(props: { cwd: string; refreshKey: number; onChanged: () => void; pickDirectory: () => Promise<string | null> }) {
+function SkillsPanel(props: { cwd: string; refreshKey: number; onChanged: () => void; renderDirectoryPicker: (flow: DirectoryFlowOwnerProps) => ReactNode }) {
   const [list, setList] = useState<{ loading: boolean; items: SkillSummary[]; error: string }>({ loading: true, items: [], error: '' })
   const [detailName, setDetailName] = useState<string | null>(null)
   const [detail, setDetail] = useState<{ path: string; data: any } | null>(null)
@@ -130,13 +131,20 @@ function SkillsPanel(props: { cwd: string; refreshKey: number; onChanged: () => 
     })
   }
 
-  const chooseDir = () => {
-    props.pickDirectory().then((path) => {
-      if (path) setScan((prev) => ({ ...prev, dir: path, error: '' }))
-    }).catch((e) => {
-      setScan((prev) => ({ ...prev, error: String((e as Error)?.message || e) }))
-    })
-  }
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const directoryPicker = props.renderDirectoryPicker({
+    open: pickerOpen,
+    busy: scan.busy,
+    onPicked(path) {
+      setPickerOpen(false)
+      setScan((prev) => ({ ...prev, dir: path, error: '' }))
+    },
+    onCancel: () => setPickerOpen(false),
+    onError(error) {
+      setPickerOpen(false)
+      setScan((prev) => ({ ...prev, error: String(error) }))
+    },
+  })
 
   const doScan = () => {
     const dir = scan.dir.trim()
@@ -229,7 +237,8 @@ function SkillsPanel(props: { cwd: string; refreshKey: number; onChanged: () => 
         <div className={css.h}>导入技能</div>
         <div className={css.inline}>
           <input className={css.inputGrow} placeholder="目录路径（含 SKILL.md 的技能目录或平铺 .md）" value={scan.dir} onChange={(e) => { setScan((prev) => ({ ...prev, dir: e.target.value })) }} />
-          <button type="button" className={css.btn} onClick={chooseDir}>选择文件夹</button>
+          {directoryPicker}
+          <button type="button" className={css.btn} onClick={() => setPickerOpen(true)}>选择文件夹</button>
           <button type="button" className={css.btn} disabled={scan.busy} onClick={doScan}>{scan.busy ? '扫描中…' : '扫描目录'}</button>
         </div>
         {scan.error ? <div className={css.error}>{scan.error}</div> : null}

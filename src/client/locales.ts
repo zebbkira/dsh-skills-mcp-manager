@@ -7,6 +7,7 @@
 /** Locale keys this plugin's card chrome uses. */
 export type SkillsMcpKey =
   | 'title'
+  | 'workspace'
   | 'description'
   | 'expand'
   | 'collapse'
@@ -31,6 +32,7 @@ export type SkillsMcpKey =
 /** Simplified Chinese dictionary (the key-set source of truth). */
 export const zh: Record<SkillsMcpKey, string> = {
   title: '技能与 MCP',
+  workspace: '工作区',
   description: '管理技能与 MCP 服务器（MCP 为真实连接）。',
   expand: '展开',
   collapse: '收起',
@@ -56,6 +58,7 @@ export const zh: Record<SkillsMcpKey, string> = {
 /** English dictionary, checked complete against the zh key set. */
 export const en: Record<SkillsMcpKey, string> = {
   title: 'Skills & MCP',
+  workspace: 'Workspace',
   description: 'Manage skills and MCP servers (MCP connects for real).',
   expand: 'Show',
   collapse: 'Hide',

@@ -15,9 +15,10 @@
  * not take the GUI down.
  */
 
-import type { ClientContext } from '@deepseek-ai/dsh-client-runtime/client'
+import type { Context as ClientContext } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 // Type-only: pulls the slots merge tables (SlotMap / LocaleNamespaceMap).
-import type {} from '@deepseek-ai/dsh-client-ui-slots'
+import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: pulls the locale plugin's Context merge (ctx.locale).
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 // Type-only: pulls the official settings.section slot declaration.
@@ -28,7 +29,7 @@ import { SkillsMcpSection } from './SettingsCard.tsx'
 /** Locale namespace this plugin owns. */
 const NS = 'skills-mcp-manager'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** dsh-skills-mcp-manager surface copy. */
     'skills-mcp-manager': SkillsMcpKey
@@ -36,11 +37,11 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
 }
 
 /** Required services (fiber inject waiting — the runtime must be up first). */
-export const inject = ['slots', 'workspaces', 'locale']
+export const inject = ['slots', 'uiWorkspace', 'locale']
 
 /**
  * Mount the settings page.
- * @param ctx - client root context (slots, workspaces, locale).
+ * @param ctx - client root context.
  */
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'skills-mcp-manager: dictionaries')
@@ -51,6 +52,5 @@ export function apply(ctx: ClientContext): void {
     order: 20,
     label: () => ctx.locale.bind(NS)('title'),
     locale: NS,
-    inject: () => ({ pickDirectory: () => ctx.workspaces.pickDirectory() }),
   }, SkillsMcpSection))
 }
